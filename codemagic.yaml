@@ -13,12 +13,12 @@ workflows:
       - name: Générer firebase_options.dart
         script: |
           if [ -n "$FIREBASE_OPTIONS_DART_BASE64" ]; then
-            echo "$FIREBASE_OPTIONS_DART_BASE64" | base64 --decode > lib/firebase_options.dart
+            echo "$FIREBASE_OPTIONS_DART_BASE64" | tr -d '\r\n' | base64 --decode > lib/firebase_options.dart
           fi
       - name: Restaurer GoogleService-Info.plist (si secret Base64)
         script: |
           if [ -n "$GOOGLE_SERVICE_INFO_PLIST_BASE64" ]; then
-            echo "$GOOGLE_SERVICE_INFO_PLIST_BASE64" | base64 --decode > ios/Runner/GoogleService-Info.plist
+            echo "$GOOGLE_SERVICE_INFO_PLIST_BASE64" | tr -d '\r\n' | base64 --decode > ios/Runner/GoogleService-Info.plist
           fi
       - name: Installer les dépendances Flutter
         script: flutter pub get
@@ -29,6 +29,15 @@ workflows:
           cd ..
       - name: Compiler pour le simulateur iOS
         script: flutter build ios --debug --simulator --no-codesign
+      - name: Inclure GoogleService-Info.plist dans Runner.app
+        script: |
+          if [ -f "ios/Runner/GoogleService-Info.plist" ]; then
+            cp ios/Runner/GoogleService-Info.plist build/ios/iphonesimulator/Runner.app/
+            ls -la build/ios/iphonesimulator/Runner.app/GoogleService-Info.plist
+          else
+            echo "ERREUR: ios/Runner/GoogleService-Info.plist introuvable"
+            exit 1
+          fi
       - name: Zipper Runner.app pour Appetize.io
         script: |
           cd build/ios/iphonesimulator
