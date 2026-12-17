@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:mes_depenses/color.dart';
+import 'package:mes_depenses/generated/l10n.dart';
 import 'package:mes_depenses/provider/budget_provider.dart';
 import 'package:mes_depenses/provider/monaie_budget.dart';
 import 'package:mes_depenses/provider/user_provider.dart';
@@ -69,12 +70,13 @@ class _ModifierProfilPageState extends State<ModifierProfilPage> {
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
-        backgroundColor: AppColors.background,
+         iconTheme: IconThemeData(color: Colors.white),
+        backgroundColor: AppColors.primaryLight,
         title: Text(
-          "Modifier Profil",
+          S.of(context).profilPage13,
           style: TextStyle(
             fontWeight: FontWeight.bold,
-            fontSize: screenWith * 0.046,
+            fontSize: screenWith * 0.052,color: Colors.white
           ),
         ),
       ),
@@ -113,7 +115,7 @@ class _ModifierProfilPageState extends State<ModifierProfilPage> {
                 ),
                 SizedBox(height: screenHeigth * 0.066),
                 Text(
-                  "Nom",
+                  S.of(context).InscriptionPage1,
                   style: TextStyle(
                     color: Colors.black,
                     fontWeight: FontWeight.bold,
@@ -125,7 +127,7 @@ class _ModifierProfilPageState extends State<ModifierProfilPage> {
                   controller: nomController,
                   validator: (value) {
                     if (value == null || value.isEmpty) {
-                      return "nom est obligatoire.";
+                      return S.of(context).InscriptionPage3;
                     }
                   },
                   decoration: InputDecoration(
@@ -137,7 +139,7 @@ class _ModifierProfilPageState extends State<ModifierProfilPage> {
                       borderSide: BorderSide(color: AppColors.border),
                       borderRadius: BorderRadius.circular(screenWith * 0.025),
                     ),
-                    hintText: "entrez votre nom",
+                    hintText: S.of(context).InscriptionPage2,
                     hintStyle: TextStyle(
                       fontSize: screenWith * 0.034,
                       color: Colors.grey,
@@ -148,7 +150,7 @@ class _ModifierProfilPageState extends State<ModifierProfilPage> {
 
                 SizedBox(height: screenHeigth * 0.027),
                 Text(
-                  "Saisir nouvelle budget max",
+                  S.of(context).profilPage14,
                   style: TextStyle(
                     color: Colors.black,
                     fontWeight: FontWeight.bold,
@@ -159,7 +161,7 @@ class _ModifierProfilPageState extends State<ModifierProfilPage> {
                 TextFormField(
                   validator: (value) {
                     if (value == null || value.isEmpty) {
-                      return "Saiasir votre budget";
+                      return S.of(context).profilPage15;
                     }
                   },
                   controller: budgetController,
@@ -170,7 +172,7 @@ class _ModifierProfilPageState extends State<ModifierProfilPage> {
                   ),
                   keyboardType: TextInputType.number,
                   decoration: InputDecoration(
-                    hintText: "ton budget max",
+                    hintText: S.of(context).questionPage11,
                     hintStyle: TextStyle(color: Colors.grey),
                     filled: true,
                     fillColor: Colors.grey[400],
@@ -206,7 +208,7 @@ class _ModifierProfilPageState extends State<ModifierProfilPage> {
                               ),
                             )
                           : Text(
-                              "Enregistrer",
+                              S.of(context).profilPage16,
                               style: TextStyle(
                                 color: Colors.white,
                                 fontWeight: FontWeight.bold,

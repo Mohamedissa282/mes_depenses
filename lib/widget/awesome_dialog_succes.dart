@@ -8,7 +8,7 @@ void ShowDialogSucces(BuildContext context, String desc) {
     dialogType: DialogType.success,
     animType: AnimType.rightSlide,
     descTextStyle: TextStyle(fontWeight: FontWeight.bold),
-    btnOkColor: Colors.green,
+
     desc: desc,
 
     btnOkOnPress: () {},

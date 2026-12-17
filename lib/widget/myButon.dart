@@ -9,10 +9,12 @@ class Mybuton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    double screenWith = MediaQuery.of(context).size.width;
+    double screenHeigth = MediaQuery.of(context).size.height;
     return InkWell(
       onTap: onTap,
       child: Container(
-        height: 50,
+        height: screenHeigth * 0.066,
         width: double.infinity,
         decoration: BoxDecoration(
           color: AppColors.primary,

@@ -1,7 +1,9 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:mes_depenses/color.dart';
+import 'package:mes_depenses/generated/l10n.dart';
 import 'package:mes_depenses/pages/authentification/connexion_inscription_page.dart';
+import 'package:mes_depenses/widget/awesome_dialog_error.dart';
 
 
 
@@ -19,37 +21,65 @@ class _ForgotpasswordpageState extends State<Forgotpasswordpage> {
 
   bool estLoading = false;
 
-  Future<void> resetPassword() async {
-    try {
-      setState(() {
-        estLoading = true;
-      });
-      await FirebaseAuth.instance.sendPasswordResetEmail(
-        email: emailController.text.trim(),
-      );
-      setState(() {
-        estLoading = false;
-      });
+Future<void> resetPassword() async {
+  try {
+    setState(() {
+      estLoading = true;
+    });
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          backgroundColor: Colors.green,
-          content: Text(
-            "",
-            style: TextStyle(color: Colors.black, fontWeight: FontWeight.bold),
+    await FirebaseAuth.instance.sendPasswordResetEmail(
+      email: emailController.text.trim(),
+    );
+
+    setState(() {
+      estLoading = false;
+    });
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        backgroundColor: Colors.green,
+        content: Text(
+          S.of(context).forgetPasswordPage1,
+          style: const TextStyle(
+            color: Colors.white,
+            fontWeight: FontWeight.bold,
           ),
         ),
-      );
-      await Future.delayed(Duration(seconds: 2));
-      Navigator.of(context).pushReplacement(
-        (MaterialPageRoute(builder: (context) => ConnexionInscriptionPage())),
-      );
-    } catch (e) {
-      ScaffoldMessenger.of(
+      ),
+    );
+
+    await Future.delayed(const Duration(seconds: 2));
+
+    Navigator.of(context).pushReplacement(
+      MaterialPageRoute(
+        builder: (context) => const ConnexionInscriptionPage(),
+      ),
+    );
+  } on FirebaseAuthException catch (e) {
+    setState(() {
+      estLoading = false;
+    });
+
+    print("Firebase Error : ${e.code}");
+
+    if (e.code == 'user-not-found') {
+      ShowDialog(
         context,
-      ).showSnackBar(SnackBar(content: Text("Erreur : $e")));
+        "Aucun compte n'est associé à cette adresse e-mail.",
+      );
+    } else if (e.code == 'invalid-email') {
+      ShowDialog(
+        context,
+        "Adresse e-mail invalide.",
+      );
+    } else {
+      ShowDialog(
+        context,
+        "Une erreur est survenue. Veuillez réessayer.",
+      );
     }
   }
+}
 
   @override
   Widget build(BuildContext context) {
@@ -57,20 +87,20 @@ class _ForgotpasswordpageState extends State<Forgotpasswordpage> {
     double screenHeigth = MediaQuery.of(context).size.height;
     return Scaffold(
       backgroundColor: AppColors.background,
-      appBar: AppBar(
-        backgroundColor: AppColors.background,
-     
+     appBar: AppBar(
+        iconTheme: IconThemeData(color: Colors.white),
+        backgroundColor: AppColors.primaryLight,
         title: Text(
-          "Mot de passe oublié",
+         S.of(context).forgetPasswordPage2 ,
           style: TextStyle(
-            color: Colors.black,
             fontWeight: FontWeight.bold,
-            fontSize: screenWith * 0.043,
+            fontSize: screenWith * 0.052,
+            color: Colors.white,
           ),
         ),
       ),
       body: Padding(
-        padding: EdgeInsetsGeometry.symmetric(horizontal: 20, vertical: 50),
+        padding: EdgeInsetsGeometry.symmetric(horizontal: 20, vertical: 15),
         child: Form(
           key: _key,
           child: Column(
@@ -81,7 +111,7 @@ class _ForgotpasswordpageState extends State<Forgotpasswordpage> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                Text(
-               "Saisir votre email",
+               S.of(context).forgetPasswordPage3,
                 style: TextStyle(
                   color: Colors.black,
                   fontWeight: FontWeight.bold,
@@ -94,7 +124,7 @@ class _ForgotpasswordpageState extends State<Forgotpasswordpage> {
                 controller: emailController,
                 validator: (value) {
                   if (value == null || value.isEmpty) {
-                    return "";
+                    return S.of(context).connexionPage2;
                   }
 
                   bool email = RegExp(
@@ -102,11 +132,11 @@ class _ForgotpasswordpageState extends State<Forgotpasswordpage> {
                   ).hasMatch(value);
 
                   if (!email) {
-                         "";
+                         S.of(context).connexionPage3;
                   }
                 },
                 decoration: InputDecoration(
-                  hintText: "Email",
+                  hintText: S.of(context).connexionPage1,
                   hintStyle: TextStyle(
                     color: Colors.grey,
                     fontWeight: FontWeight.bold,
@@ -153,7 +183,7 @@ class _ForgotpasswordpageState extends State<Forgotpasswordpage> {
                                   ),
                                 )
                       : Text(
-                          "Envoyer",
+                          S.of(context).forgetPasswordPage4,
                           style: TextStyle(
                             color: Colors.white,
                             fontWeight: FontWeight.bold,

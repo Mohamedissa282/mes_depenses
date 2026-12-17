@@ -9,6 +9,7 @@ class UserProvider with ChangeNotifier {
 
   double _budgetMax = 0.0;
   String _idUser = "";
+  bool _notifiationAtive = false;
   String get nom => _nom;
   String get email => _email;
   String get currencyCode => _currencyCode;
@@ -16,6 +17,8 @@ class UserProvider with ChangeNotifier {
   String get currencyName => _currencyName;
   String get idUser => _idUser;
   double get budegtMax => _budgetMax;
+
+  bool get notificationActive => _notifiationAtive;
   void setName(String nom) {
     _nom = nom;
     notifyListeners();
@@ -40,6 +43,11 @@ class UserProvider with ChangeNotifier {
 
   void setId(String id) {
     _idUser = id;
+    notifyListeners();
+  }
+
+  void setNotification(bool val) {
+    _notifiationAtive = val;
     notifyListeners();
   }
 }

@@ -1,0 +1,37 @@
+workflows:
+  ios-simulator-build:
+    name: Mes Dépenses iOS Simulator
+    max_build_duration: 30
+    instance_type: mac_mini_m2
+    environment:
+      groups:
+        - firebase
+      flutter: stable
+      xcode: latest
+      cocoapods: default
+    scripts:
+      - name: Générer firebase_options.dart
+        script: |
+          if [ -n "$FIREBASE_OPTIONS_DART_BASE64" ]; then
+            echo "$FIREBASE_OPTIONS_DART_BASE64" | base64 --decode > lib/firebase_options.dart
+          fi
+      - name: Restaurer GoogleService-Info.plist (si secret Base64)
+        script: |
+          if [ -n "$GOOGLE_SERVICE_INFO_PLIST_BASE64" ]; then
+            echo "$GOOGLE_SERVICE_INFO_PLIST_BASE64" | base64 --decode > ios/Runner/GoogleService-Info.plist
+          fi
+      - name: Installer les dépendances Flutter
+        script: flutter pub get
+      - name: Installer les Pods iOS
+        script: |
+          cd ios
+          pod install
+          cd ..
+      - name: Compiler pour le simulateur iOS
+        script: flutter build ios --debug --simulator --no-codesign
+      - name: Zipper Runner.app pour Appetize.io
+        script: |
+          cd build/ios/iphonesimulator
+          zip -r Runner.app.zip Runner.app
+    artifacts:
+      - build/ios/iphonesimulator/Runner.app.zip

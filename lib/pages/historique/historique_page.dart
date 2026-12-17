@@ -1,8 +1,10 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import 'package:lottie/lottie.dart';
 import 'package:mes_depenses/color.dart';
 import 'package:mes_depenses/color/categorie_color.dart';
+import 'package:mes_depenses/generated/l10n.dart';
 import 'package:mes_depenses/provider/user_provider.dart';
 import 'package:mes_depenses/utils/date_formatter.dart';
 import 'package:provider/provider.dart';
@@ -28,7 +30,42 @@ class _HistoriquePageState extends State<HistoriquePage> {
     chargerTousLesMois();
   }
 
- 
+  /// Convertit la clé stockée en base (ex: "octobre 2026") vers la locale active (ex: "October 2026")
+  String formatMoisAnneeLocalise(String moisAnneeFirestore, String locale) {
+    final parts = moisAnneeFirestore.split(" ");
+    if (parts.length < 2) return moisAnneeFirestore;
+
+    final moisFr = parts[0].toLowerCase();
+    final annee = int.tryParse(parts[1]);
+    if (annee == null) return moisAnneeFirestore;
+
+    const moisFrToNum = {
+      'janvier': 1,
+      'février': 2,
+      'fevrier': 2,
+      'mars': 3,
+      'avril': 4,
+      'mai': 5,
+      'juin': 6,
+      'juillet': 7,
+      'août': 8,
+      'aout': 8,
+      'septembre': 9,
+      'octobre': 10,
+      'novembre': 11,
+      'décembre': 12,
+      'decembre': 12,
+    };
+
+    final numMois = moisFrToNum[moisFr];
+    if (numMois == null) return moisAnneeFirestore;
+
+    final date = DateTime(annee, numMois, 1);
+    final formatted = DateFormat('MMMM yyyy', locale).format(date);
+    if (formatted.isEmpty) return formatted;
+    return formatted[0].toUpperCase() + formatted.substring(1);
+  }
+
   Future<void> chargerTousLesMois() async {
     setState(() => isLoding = true);
     final userProvider = Provider.of<UserProvider>(context, listen: false);
@@ -39,9 +76,19 @@ class _HistoriquePageState extends State<HistoriquePage> {
         .collection("expenses")
         .orderBy("date", descending: true)
         .get();
-
+    final maintenant = DateTime.now();
+    final moisActuel = DateFormat(
+      'MMMM',
+      'fr_FR',
+    ).format(maintenant).toLowerCase();
+    final anneeActuelle = maintenant.year;
     final Set<String> mois = {};
     for (var doc in snapshot.docs) {
+      final nomMois = doc['mois'].toString().toLowerCase();
+      final annee = int.parse(doc['annee'].toString());
+      if (nomMois == moisActuel && annee == anneeActuelle) {
+        continue;
+      }
       mois.add("${doc['mois']} ${doc['annee']}");
     }
 
@@ -130,18 +177,13 @@ class _HistoriquePageState extends State<HistoriquePage> {
     }
   }
 
-
   String formatMontant(double v) {
     if (v == v.roundToDouble()) return v.toStringAsFixed(0);
     return v.toStringAsFixed(2).replaceAll('.', ',');
   }
 
   // Carte "Total dépensé" avec barre segmentée
-  Widget carteTotal(
-    double screenWith,
-    double screenHeigth,
-    String devise,
-  ) {
+  Widget carteTotal(double screenWith, double screenHeigth, String devise) {
     final entries = dataGraphique.entries.toList()
       ..sort((a, b) => b.value.compareTo(a.value));
 
@@ -160,10 +202,11 @@ class _HistoriquePageState extends State<HistoriquePage> {
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
               Text(
-                "Total dépensé",
+                S.of(context).totalSpent,
                 style: TextStyle(
                   fontSize: screenWith * 0.036,
-                  color: Colors.black54, fontWeight: FontWeight.bold
+                  color: Colors.black54,
+                  fontWeight: FontWeight.bold,
                 ),
               ),
               Text(
@@ -189,11 +232,9 @@ class _HistoriquePageState extends State<HistoriquePage> {
                       flex: totalMois == 0
                           ? 1
                           : ((entries[i].value / totalMois) * 1000)
-                              .round()
-                              .clamp(1, 1000),
-                      child: Container(
-                        color: couleurCategorie(entries[i].key),
-                      ),
+                                .round()
+                                .clamp(1, 1000),
+                      child: Container(color: couleurCategorie(entries[i].key)),
                     ),
                     if (i < entries.length - 1) const SizedBox(width: 2),
                   ],
@@ -209,7 +250,7 @@ class _HistoriquePageState extends State<HistoriquePage> {
             runSpacing: 4,
             children: entries.map((e) {
               return Text(
-                "${e.key} ${formatMontant(e.value)} $devise",
+                "${BaktaCegoryStyle.getExpenseCategoryName(context, e.key)} ${formatMontant(e.value)} $devise",
                 style: TextStyle(
                   fontSize: screenWith * 0.03,
                   fontWeight: FontWeight.bold,
@@ -225,6 +266,7 @@ class _HistoriquePageState extends State<HistoriquePage> {
 
   @override
   Widget build(BuildContext context) {
+    final locale = Localizations.localeOf(context).languageCode;
     final userProvider = Provider.of<UserProvider>(context);
     final String devise = userProvider.currencySymbole;
     double screenWith = MediaQuery.of(context).size.width;
@@ -232,6 +274,18 @@ class _HistoriquePageState extends State<HistoriquePage> {
 
     return Scaffold(
       backgroundColor: AppColors.background,
+      appBar: AppBar(
+        iconTheme: const IconThemeData(color: Colors.white),
+        backgroundColor: AppColors.primaryLight,
+        title: Text(
+          S.of(context).history,
+          style: TextStyle(
+            fontWeight: FontWeight.bold,
+            fontSize: screenWith * 0.052,
+            color: Colors.white,
+          ),
+        ),
+      ),
       body: SafeArea(
         child: Padding(
           padding: EdgeInsets.symmetric(
@@ -241,17 +295,6 @@ class _HistoriquePageState extends State<HistoriquePage> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                "Historique",
-                style: TextStyle(
-                  fontWeight: FontWeight.bold,
-                  fontSize: screenWith * 0.057,
-                ),
-              ),
-
-              SizedBox(height: screenHeigth * 0.020),
-
-              // LISTE DES MOIS
               isLoding
                   ? const Align(
                       alignment: Alignment.center,
@@ -283,14 +326,16 @@ class _HistoriquePageState extends State<HistoriquePage> {
                                 color: isSelected
                                     ? AppColors.primary
                                     : Colors.grey.shade200,
-                                borderRadius:
-                                    BorderRadius.circular(screenWith * 0.058),
+                                borderRadius: BorderRadius.circular(
+                                  screenWith * 0.058,
+                                ),
                               ),
                               child: Text(
-                                m,
+                                formatMoisAnneeLocalise(m, locale),
                                 style: TextStyle(
-                                  color:
-                                      isSelected ? Colors.white : Colors.black,
+                                  color: isSelected
+                                      ? Colors.white
+                                      : Colors.black,
                                   fontWeight: FontWeight.bold,
                                 ),
                               ),
@@ -322,11 +367,12 @@ class _HistoriquePageState extends State<HistoriquePage> {
                             ),
                             SizedBox(height: screenHeigth * 0.003),
                             Text(
-                              "Aucune historique actuellement",
+                              S.of(context).no_history_this_month,
                               textAlign: TextAlign.center,
                               style: TextStyle(
-                                fontSize: screenWith * 0.036,
-                                color: Colors.grey,
+                                fontSize: screenWith * 0.038,
+                                color: AppColors.textMuted,
+                                fontWeight: FontWeight.bold,
                               ),
                             ),
                           ],
@@ -358,8 +404,9 @@ class _HistoriquePageState extends State<HistoriquePage> {
                             height: screenHeigth * 0.11,
                             decoration: BoxDecoration(
                               color: Colors.white,
-                              borderRadius:
-                                  BorderRadius.circular(screenWith * 0.034),
+                              borderRadius: BorderRadius.circular(
+                                screenWith * 0.034,
+                              ),
                             ),
                             child: Padding(
                               padding: const EdgeInsets.all(13.0),
@@ -391,7 +438,10 @@ class _HistoriquePageState extends State<HistoriquePage> {
                                           MainAxisAlignment.center,
                                       children: [
                                         Text(
-                                          categorie,
+                                          BaktaCegoryStyle.getExpenseCategoryName(
+                                            context,
+                                            categorie,
+                                          ),
                                           style: const TextStyle(
                                             fontWeight: FontWeight.bold,
                                           ),
@@ -399,14 +449,14 @@ class _HistoriquePageState extends State<HistoriquePage> {
                                         Text(
                                           note.isNotEmpty
                                               ? note
-                                              : "aucune note",
+                                              : S.of(context).no_note,
                                           style: const TextStyle(
                                             fontWeight: FontWeight.bold,
                                             color: Colors.grey,
                                           ),
                                         ),
                                         Text(
-                                          formatDate(date),
+                                          formatDate(date, locale),
                                           style: const TextStyle(
                                             fontWeight: FontWeight.bold,
                                             color: Colors.grey,

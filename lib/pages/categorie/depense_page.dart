@@ -1,30 +1,58 @@
 import 'dart:async';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
+
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:mes_depenses/color.dart';
+import 'package:mes_depenses/color/categorie_color.dart';
+import 'package:mes_depenses/generated/l10n.dart';
+import 'package:mes_depenses/navigation/butom_navigation_bar.dart';
+
 import 'package:mes_depenses/provider/budget_provider.dart';
+import 'package:mes_depenses/provider/notification_provider.dart';
 import 'package:mes_depenses/provider/user_provider.dart';
 import 'package:mes_depenses/services/notification_service.dart';
-import 'package:mes_depenses/widget/awesome_dialog_error.dart';
+
 import 'package:mes_depenses/widget/awesome_dialog_succes.dart';
 import 'package:provider/provider.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+
 
 class AjouteDepense extends StatefulWidget {
-  const new({super.key});
+  final bool isEdit;
+  final String? expenseId;
+  final double? montant;
+  final String? note;
+  final String? categorie;
+  const AjouteDepense({
+    super.key,
+    this.isEdit = false,
+    this.expenseId,
+    this.montant,
+    this.note,
+    this.categorie,
+  });
 
   @override
   State<AjouteDepense> createState() => _AjouteDepenseState();
 }
 
 class _AjouteDepenseState extends State<AjouteDepense> {
+  @override
+  void initState() {
+    super.initState();
+    if (widget.isEdit) {
+      montantController.text = widget.montant.toString();
+      noteController.text = widget.note ?? "";
+      selectedCategorie = widget.categorie ?? "sorties";
+    }
+  }
+
   TextEditingController montantController = TextEditingController();
   TextEditingController noteController = TextEditingController();
 
   GlobalKey<FormState> key = GlobalKey();
-  String selectedCategorie = "Sorties";
+  String selectedCategorie = "sorties";
   DateTime dateTime = new DateTime.now();
 
   bool isLoading = false;
@@ -40,6 +68,10 @@ class _AjouteDepenseState extends State<AjouteDepense> {
         listen: false,
       );
       final userProvider = Provider.of<UserProvider>(context, listen: false);
+      final notifProvider = Provider.of<NotificationProvider>(
+        context,
+        listen: false,
+      );
 
       DateTime now = DateTime.now();
       String moisActuel = DateFormat('MMMM', 'fr_FR').format(now);
@@ -75,20 +107,110 @@ class _AjouteDepenseState extends State<AjouteDepense> {
       double nouvellePourcentage =
           (nouvelleTotal / userProvider.budegtMax) * 100;
 
-      print("###################### ${ancienTotal}");
-      print("###################### ${nouvelleTotal}");
-      print("###################### ${ancienPourcentage}");
-      print("###################### ${nouvellePourcentage}");
-
       if (ancienTotal <= userProvider.budegtMax &&
-          nouvelleTotal > userProvider.budegtMax) {
+          nouvelleTotal >= userProvider.budegtMax) {
         await NotificationService.showBudgetNotification();
+      }
+
+      if (notifProvider.notif50 &&
+          ancienPourcentage < 50 &&
+          nouvellePourcentage >= 50) {
+        await NotificationService.show50BudgetNotification();
+      }
+
+      if (notifProvider.notif70 &&
+          ancienPourcentage < 70 &&
+          nouvellePourcentage >= 70) {
+        await NotificationService.show70BudgetNotification();
       }
 
       if (ancienPourcentage < 80 && nouvellePourcentage >= 80) {
         await NotificationService.show80BudgetNotification();
       }
-      ShowDialogSucces(context, "La dépense à été ajouté avec succes");
+      ShowDialogSucces(context, S.of(context).depensePage11);
+    } catch (e) {
+      print("###################### ${e}");
+    }
+  }
+
+  Future<void> updateExpense() async {
+    try {
+      setState(() {
+        isLoading = true;
+      });
+
+      final budgetProvider = Provider.of<Budgetprovider>(
+        context,
+        listen: false,
+      );
+      final userProvider = Provider.of<UserProvider>(context, listen: false);
+      final notifProvider = Provider.of<NotificationProvider>(
+        context,
+        listen: false,
+      );
+
+      DateTime now = DateTime.now();
+      String moisActuel = DateFormat('MMMM', 'fr_FR').format(now);
+      int anneeActuelle = now.year;
+      double ancienTotal = budgetProvider.totalDepense;
+
+      double ancienPourcentage = (ancienTotal / userProvider.budegtMax) * 100;
+
+      await FirebaseFirestore.instance
+          .collection('users')
+          .doc(userProvider.idUser)
+          .collection('expenses')
+          .doc(widget.expenseId)
+          .update({
+            "montant": double.tryParse(montantController.text) ?? 0.0,
+            "categorie": selectedCategorie,
+            "note": noteController.text.trim(),
+            "date": now,
+            "mois": moisActuel,
+            "annee": anneeActuelle,
+          });
+
+      setState(() {
+        isLoading = false;
+      });
+
+      await budgetProvider.chargerDepensesDuMois(
+        userProvider.idUser,
+        userProvider.budegtMax,
+      );
+
+      double nouvelleTotal = budgetProvider.totalDepense;
+
+      double nouvellePourcentage =
+          (nouvelleTotal / userProvider.budegtMax) * 100;
+
+      if (ancienTotal <= userProvider.budegtMax &&
+          nouvelleTotal >= userProvider.budegtMax) {
+        await NotificationService.showBudgetNotification();
+      }
+
+      if (notifProvider.notif50 &&
+          ancienPourcentage < 50 &&
+          nouvellePourcentage >= 50) {
+        await NotificationService.show50BudgetNotification();
+      }
+
+      if (notifProvider.notif70 &&
+          ancienPourcentage < 70 &&
+          nouvellePourcentage >= 70) {
+        await NotificationService.show70BudgetNotification();
+      }
+
+      if (ancienPourcentage < 80 && nouvellePourcentage >= 80) {
+        await NotificationService.show80BudgetNotification();
+      }
+      if (!mounted) return;
+      Navigator.of(context).pushAndRemoveUntil(
+        (MaterialPageRoute(
+          builder: (_) => ButomNavigationBarPage(initialIndex: 0),
+        )),
+        (_) => false,
+      );
     } catch (e) {
       print("###################### ${e}");
     }
@@ -100,16 +222,33 @@ class _AjouteDepenseState extends State<AjouteDepense> {
     double screenHeigth = MediaQuery.of(context).size.height;
     final budgetProvider = Provider.of<Budgetprovider>(context);
     final userProvider = Provider.of<UserProvider>(context);
-    DateTime now = DateTime.now();
-    String moisActuel = DateFormat('MMMM', 'fr_FR').format(now);
-    int anneeActuelle = now.year;
+
+    final moisActuel = DateFormat(
+      'MMMM',
+      Localizations.localeOf(context).toString(),
+    ).format(DateTime.now());
+
     return Scaffold(
       backgroundColor: AppColors.background,
+      appBar: AppBar(
+        iconTheme: IconThemeData(color: Colors.white),
+        backgroundColor: AppColors.primaryLight,
+        title: Text(
+          widget.isEdit
+              ? "${S.of(context).edit_expense}"
+              : S.of(context).depensePage1,
+          style: TextStyle(
+            fontWeight: FontWeight.bold,
+            fontSize: screenWith * 0.052,
+            color: Colors.white,
+          ),
+        ),
+      ),
       body: SafeArea(
         child: Padding(
           padding: EdgeInsets.symmetric(
             horizontal: screenWith * 0.043,
-            vertical: screenHeigth * 0.040,
+            vertical: screenHeigth * 0.022,
           ),
           child: SingleChildScrollView(
             child: Form(
@@ -118,15 +257,9 @@ class _AjouteDepenseState extends State<AjouteDepense> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    "Nouvelle dépense",
-                    style: TextStyle(
-                      fontWeight: FontWeight.bold,
-                      fontSize: screenWith * 0.044,
-                    ),
-                  ),
-                  SizedBox(height: screenHeigth * 0.015),
-                  Text(
-                    "Veuillez sasir le montant",
+                    widget.isEdit
+                        ? "${S.of(context).amount_added}"
+                        : S.of(context).depensePage2,
                     style: TextStyle(
                       fontWeight: FontWeight.bold,
                       fontSize: screenWith * 0.036,
@@ -138,7 +271,7 @@ class _AjouteDepenseState extends State<AjouteDepense> {
                     controller: montantController,
                     validator: (value) {
                       if (value == null || value.isEmpty) {
-                        return "Veuillez ajouter le montant";
+                        return S.of(context).depensePage3;
                       }
                     },
                     style: TextStyle(
@@ -161,7 +294,7 @@ class _AjouteDepenseState extends State<AjouteDepense> {
 
                   SizedBox(height: screenHeigth * 0.040),
                   Text(
-                    "Catégorie",
+                    S.of(context).depensePage4,
                     style: TextStyle(
                       fontWeight: FontWeight.bold,
                       fontSize: screenWith * 0.040,
@@ -172,19 +305,19 @@ class _AjouteDepenseState extends State<AjouteDepense> {
                     spacing: screenWith * 0.016,
                     runSpacing: screenHeigth * 0.012,
                     children: [
-                      Categorie("Sorties"),
-                      Categorie("Études"),
-                      Categorie("Restaurant"),
-                      Categorie("Transport"),
-                      Categorie("Santé"),
-                      Categorie("Sport"),
-                      Categorie("Autres"),
+                      Categorie("sorties"),
+                      Categorie("etudes"),
+                      Categorie("restaurant"),
+                      Categorie("transport"),
+                      Categorie("santé"),
+                      Categorie("sport"),
+                      Categorie("autres"),
                     ],
                   ),
                   SizedBox(height: screenHeigth * 0.046),
 
                   Text(
-                    "Note(facultatif)",
+                    widget.isEdit ? "Note" : S.of(context).depensePage5,
                     style: TextStyle(
                       fontWeight: FontWeight.bold,
                       fontSize: screenWith * 0.040,
@@ -199,7 +332,7 @@ class _AjouteDepenseState extends State<AjouteDepense> {
                     ),
                     keyboardType: TextInputType.text,
                     decoration: InputDecoration(
-                      hintText: "Ex: déjeuner",
+                      hintText: S.of(context).depensePage6,
                       hintStyle: TextStyle(color: Colors.grey),
                       filled: true,
                       fillColor: Colors.white,
@@ -223,8 +356,8 @@ class _AjouteDepenseState extends State<AjouteDepense> {
                       child: Center(
                         child: Text(
                           budgetProvider.resteBudget <= 0
-                              ? "Vous serez au-dessus de votre budget de ${userProvider.budegtMax} ${userProvider.currencySymbole} ce mois-ci."
-                              : "Il vous restera ${budgetProvider.resteBudget} ${userProvider.currencySymbole} pour mois ${moisActuel}",
+                              ? "${S.of(context).depensePage7} ${userProvider.budegtMax} ${userProvider.currencySymbole} ${S.of(context).depensePage12}"
+                              : "${S.of(context).depensePage8} ${budgetProvider.resteBudget} ${userProvider.currencySymbole} ${S.of(context).depensePage9} ${moisActuel}",
                           style: TextStyle(
                             fontWeight: FontWeight.bold,
                             fontSize: screenWith * 0.034,
@@ -238,12 +371,18 @@ class _AjouteDepenseState extends State<AjouteDepense> {
                   SizedBox(height: screenHeigth * 0.020),
                   InkWell(
                     onTap: () async {
-                      if (key.currentState!.validate()) {
-                        ajouteDepense();
+                      if (!key.currentState!.validate()) return;
+
+                      if (widget.isEdit) {
+                        await updateExpense();
+                      } else {
+                        await ajouteDepense();
+
                         montantController.clear();
                         noteController.clear();
+
                         setState(() {
-                          selectedCategorie = "Sorties";
+                          selectedCategorie = "sorties";
                         });
                       }
                     },
@@ -251,7 +390,7 @@ class _AjouteDepenseState extends State<AjouteDepense> {
                       height: screenHeigth * 0.062,
                       width: double.infinity,
                       decoration: BoxDecoration(
-                        color: Colors.black,
+                        color: AppColors.primary,
                         borderRadius: BorderRadius.circular(screenWith * 0.032),
                       ),
                       child: Center(
@@ -265,7 +404,9 @@ class _AjouteDepenseState extends State<AjouteDepense> {
                                 ),
                               )
                             : Text(
-                                "Enregistrer",
+                                widget.isEdit
+                                    ? S.of(context).edit
+                                    : S.of(context).depensePage10,
                                 style: TextStyle(
                                   color: Colors.white,
                                   fontWeight: FontWeight.bold,
@@ -303,7 +444,7 @@ class _AjouteDepenseState extends State<AjouteDepense> {
         ),
         child: Center(
           child: Text(
-            nom,
+            BaktaCegoryStyle.getExpenseCategoryName(context, nom),
             style: TextStyle(
               color: isSelected ? Colors.white : Colors.black,
               fontWeight: FontWeight.bold,

@@ -1,12 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:lottie/lottie.dart';
 import 'package:mes_depenses/color.dart';
+import 'package:mes_depenses/generated/l10n.dart';
 
 class Page2 extends StatelessWidget {
   const new({super.key});
 
   @override
   Widget build(BuildContext context) {
+    double screenHeigth = MediaQuery.of(context).size.height;
+     double screenWidth = MediaQuery.of(context).size.width;
     return Scaffold(
       backgroundColor: AppColors.background,
       body: Column(
@@ -14,18 +17,18 @@ class Page2 extends StatelessWidget {
         children: [
           Lottie.asset("animation/animation1.json"),
           Text(
-            "Visualise où va ton argent",
+            S.of(context).onboardingTitle2,
             style: TextStyle(
-              fontSize: 23,
+              fontSize: screenWidth * 0.056,
               color: Colors.black,
               fontWeight: FontWeight.bold,
             ),
           ),
           SizedBox(height: 5),
           Text(
-            "Découvre tes habitudes de consommation grâce à des statistiques simples et des graphiques clairs.",
+            S.of(context).onboardingDescription2,
             style: TextStyle(
-              fontSize: 14,
+              fontSize: screenWidth * 0.036,
               color: Colors.grey,
               fontWeight: FontWeight.bold,
             ),

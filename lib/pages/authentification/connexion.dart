@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:mes_depenses/color.dart';
+import 'package:mes_depenses/generated/l10n.dart';
 import 'package:mes_depenses/pages/authentification/forget_password_page.dart';
 
 class Connexion extends StatefulWidget {
   final TextEditingController? emailController;
   final TextEditingController? passwordController;
-  const new({
+  const Connexion({
     super.key,
     required this.emailController,
     required this.passwordController,
@@ -25,7 +26,7 @@ class _ConnexionState extends State<Connexion> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          "E-mail",
+          S.of(context).connexionPage1,
           style: TextStyle(
             color: Colors.black,
             fontWeight: FontWeight.bold,
@@ -37,13 +38,13 @@ class _ConnexionState extends State<Connexion> {
           controller: widget.emailController,
           validator: (value) {
             if (value == null || value.isEmpty) {
-              return "Email est obligatoire.";
+              return S.of(context).connexionPage2;
             }
             bool email = RegExp(r"^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$")
                 .hasMatch(value);
 
             if (!email) {
-              return "email non valide";
+              return S.of(context).connexionPage3;
             }
           },
           decoration: InputDecoration(
@@ -56,13 +57,13 @@ class _ConnexionState extends State<Connexion> {
               borderSide: BorderSide(color: AppColors.border),
               borderRadius: BorderRadius.circular(screenWith * 0.025),
             ),
-            hintText: "nom@example.com",
+            hintText: S.of(context).connexionPage22,
           ),
         ),
         SizedBox(height: screenHeigth * 0.018),
 
         Text(
-          "Mot de passe",
+          S.of(context).connexionPage4,
           style: TextStyle(
             color: Colors.black,
             fontWeight: FontWeight.bold,
@@ -75,15 +76,15 @@ class _ConnexionState extends State<Connexion> {
           controller: widget.passwordController,
           validator: (value) {
             if (value == null || value.isEmpty) {
-              return "mot de passe est obligatoire.";
+              return S.of(context).connexionPage5;
             }
 
             if (value.length < 4) {
-              return "mot de passe non valide";
+              return S.of(context).connexionPage6;
             }
           },
           decoration: InputDecoration(
-            hintText: "mot de passe",
+            hintText: S.of(context).connexionPage8,
             suffixIcon: IconButton(
               onPressed: () {
                 setState(() {
@@ -117,7 +118,7 @@ class _ConnexionState extends State<Connexion> {
                 ).push(MaterialPageRoute(builder: (_) => Forgotpasswordpage()));
               },
               child: Text(
-                "Mot de passe oublié ?",
+                S.of(context).connexionPage7,
                 style: TextStyle(
                   color: AppColors.primary,
                   fontWeight: FontWeight.bold,

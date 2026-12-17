@@ -1,13 +1,19 @@
 import 'package:flutter/material.dart';
 import 'package:lottie/lottie.dart';
 import 'package:mes_depenses/color.dart';
+import 'package:mes_depenses/generated/l10n.dart';
 import 'package:mes_depenses/pages/authentification/connexion_inscription_page.dart';
+import 'package:mes_depenses/provider/language_provider.dart';
+import 'package:provider/provider.dart';
 
 class Page1 extends StatelessWidget {
   const new({super.key});
 
   @override
   Widget build(BuildContext context) {
+    final languageProvider = Provider.of<LanguageProvider>(context);
+    double screenHeigth = MediaQuery.of(context).size.height;
+     double screenWidth = MediaQuery.of(context).size.width;
     return Scaffold(
       backgroundColor: AppColors.background,
       body: Column(
@@ -20,9 +26,11 @@ class Page1 extends StatelessWidget {
                 icon: Icon(Icons.language, color: Colors.black, size: 28),
                 itemBuilder: (context) => [
                   PopupMenuItem(
-                    onTap: () {},
+                    onTap: () {
+                      languageProvider.changeLangue("fr");
+                    },
                     child: Text(
-                      "Français",
+                      S.of(context).profilPage2,
                       style: TextStyle(
                         color: Colors.black,
                         fontSize: 14,
@@ -31,9 +39,11 @@ class Page1 extends StatelessWidget {
                     ),
                   ),
                   PopupMenuItem(
-                    onTap: () {},
+                    onTap: () {
+                      languageProvider.changeLangue("an");
+                    },
                     child: Text(
-                      "Anglais",
+                      S.of(context).profilPage3,
                       style: TextStyle(
                         color: Colors.black,
                         fontSize: 14,
@@ -47,15 +57,15 @@ class Page1 extends StatelessWidget {
               TextButton(
                 onPressed: () {
                   Navigator.of(context).pushReplacement(
-                            MaterialPageRoute(
-                              builder: (context) => ConnexionInscriptionPage(),
-                            ),
-                          );
+                    MaterialPageRoute(
+                      builder: (context) => ConnexionInscriptionPage(),
+                    ),
+                  );
                 },
                 child: Text(
-                  "Passer",
+                  S.of(context).skip,
                   style: TextStyle(
-                    fontSize: 17,
+                    fontSize: screenWidth * 0.043,
                     color: AppColors.primary,
                     fontWeight: FontWeight.bold,
                   ),
@@ -66,18 +76,18 @@ class Page1 extends StatelessWidget {
 
           Lottie.asset("animation/animation2.json"),
           Text(
-            "Garde le contole de ton argent",
+            S.of(context).onboardingTitle1,
             style: TextStyle(
-              fontSize: 23,
+              fontSize: screenWidth * 0.056,
               color: Colors.black,
               fontWeight: FontWeight.bold,
             ),
           ),
           SizedBox(height: 5),
           Text(
-            "Note chaque dépense en quelques secondes et vois enfin ou par ton budget",
+            S.of(context).onboardingDescription1,
             style: TextStyle(
-              fontSize: 14,
+              fontSize: screenWidth * 0.036,
               color: Colors.grey,
               fontWeight: FontWeight.bold,
             ),

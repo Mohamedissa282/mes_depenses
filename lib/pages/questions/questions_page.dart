@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:mes_depenses/color.dart';
+import 'package:mes_depenses/generated/l10n.dart';
 import 'package:mes_depenses/navigation/butom_navigation_bar.dart';
 import 'package:mes_depenses/pages/questions/question1.dart';
 import 'package:mes_depenses/pages/questions/question2.dart';
@@ -11,8 +12,8 @@ import 'package:provider/provider.dart';
 import 'package:smooth_page_indicator/smooth_page_indicator.dart';
 
 class QuestionsPage extends StatefulWidget {
-  String uid;
-  new({super.key, required this.uid});
+ final String uid;
+  QuestionsPage({super.key, required this.uid});
 
   @override
   State<QuestionsPage> createState() => _QuestionsPageState();
@@ -66,7 +67,7 @@ class _QuestionsPageState extends State<QuestionsPage> {
       userProvider.setBudget(monaieProvider.budegtMax);
 
       Navigator.of(context).pushReplacement(
-        MaterialPageRoute(builder: (context) => ButomNavigationBarPage()),
+        MaterialPageRoute(builder: (context) => ButomNavigationBarPage(initialIndex: 0,)),
       );
     } catch (e) {
       print(e);
@@ -80,6 +81,7 @@ class _QuestionsPageState extends State<QuestionsPage> {
   Widget build(BuildContext context) {
     double screenWith = MediaQuery.of(context).size.width;
     double screenHeigth = MediaQuery.of(context).size.height;
+    final monaieProvider = Provider.of<MonaieBudget>(context, listen: false);
     return Scaffold(
       backgroundColor: AppColors.background,
       body: SafeArea(
@@ -92,8 +94,6 @@ class _QuestionsPageState extends State<QuestionsPage> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceAround,
                   children: [
-                   
-
                     SmoothPageIndicator(
                       controller: controller,
                       count: 2,
@@ -142,7 +142,7 @@ class _QuestionsPageState extends State<QuestionsPage> {
                                 ),
                               )
                             : Text(
-                                "Terminer",
+                                S.of(context).questionPage9,
                                 style: TextStyle(
                                   color: Colors.white,
                                   fontWeight: FontWeight.bold,
@@ -150,16 +150,14 @@ class _QuestionsPageState extends State<QuestionsPage> {
                                 ),
                               ),
                         onTap: () {
-                          if(key.currentState!.validate()){
-                             enrgistrerInfo();
-
+                          if (key.currentState!.validate()) {
+                            enrgistrerInfo();
                           }
-                         
                         },
                       )
                     : Mybuton(
                         child: Text(
-                          "Continuer",
+                          S.of(context).questionPage10,
                           style: TextStyle(
                             color: Colors.white,
                             fontWeight: FontWeight.bold,
@@ -168,12 +166,10 @@ class _QuestionsPageState extends State<QuestionsPage> {
                         ),
 
                         onTap: () {
-                          if (Provider.of<MonaieBudget>(
-                                context,
-                                listen: false,
-                              ).selectedCurrencyCode ==
-                              "vide") {
-                            print("is vide");
+                          if (monaieProvider.selectedCurrencyCode== "vide" || monaieProvider.selectedCurrencyName=="vide" ||
+                          monaieProvider.selectedCurrencySymbol=="vide"
+                          ) {
+                            return;
                           } else {
                             controller.nextPage(
                               duration: Duration(microseconds: 300),

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:currency_picker/currency_picker.dart';
 import 'package:mes_depenses/color.dart';
+import 'package:mes_depenses/generated/l10n.dart';
 import 'package:mes_depenses/provider/monaie_budget.dart';
 import 'package:provider/provider.dart';
 
@@ -21,7 +22,7 @@ class _Question1State extends State<Question1> {
     double screenWith = MediaQuery.of(context).size.width;
     double screenHeigth = MediaQuery.of(context).size.height;
     return Padding(
-      padding:  EdgeInsets.all(screenWith * 0.015),
+      padding: EdgeInsets.all(screenWith * 0.015),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -33,16 +34,19 @@ class _Question1State extends State<Question1> {
               color: Color(0xFFD9EEE9),
             ),
             child: Padding(
-              padding:  EdgeInsets.all(screenWith * 0.020),
+              padding: EdgeInsets.all(screenWith * 0.020),
               child: Column(
                 children: [
                   Text(
-                    "Merci de répondre à ces questions",
-                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: screenWith * 0.043),
+                    S.of(context).questionPage1,
+                    style: TextStyle(
+                      fontWeight: FontWeight.bold,
+                      fontSize: screenWith * 0.043,
+                    ),
                   ),
                   SizedBox(height: screenHeigth * 0.009),
                   Text(
-                    "2 questions rapides, moins d'une minutes.",
+                    S.of(context).questionPage2,
                     style: TextStyle(
                       fontWeight: FontWeight.bold,
                       color: Colors.grey,
@@ -54,12 +58,15 @@ class _Question1State extends State<Question1> {
           ),
           SizedBox(height: screenHeigth * 0.017),
           Text(
-            "Quelle est ta monnaie principale ?",
-            style: TextStyle(fontWeight: FontWeight.bold, fontSize: screenWith * 0.044),
+            S.of(context).questionPage3,
+            style: TextStyle(
+              fontWeight: FontWeight.bold,
+              fontSize: screenWith * 0.044,
+            ),
           ),
           SizedBox(height: screenHeigth * 0.009),
           Text(
-            "On l'utilisera pour tous tes montants.",
+           S.of(context).questionPage4,
             style: TextStyle(fontWeight: FontWeight.bold, color: Colors.grey),
           ),
           SizedBox(height: screenHeigth * 0.021),
@@ -118,6 +125,24 @@ class _Question1State extends State<Question1> {
               InkWell(
                 onTap: () {
                   showCurrencyPicker(
+                    theme: CurrencyPickerThemeData(
+                      inputDecoration: InputDecoration(
+                        hintText: S.of(context).questionPage5,
+                        hintStyle: TextStyle(fontWeight: FontWeight.bold),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(
+                            screenWith * 0.025,
+                          ),
+                          borderSide: BorderSide(color: AppColors.border),
+                        ),
+                        focusedBorder: OutlineInputBorder(
+                          borderSide: BorderSide(color: AppColors.border , width: 2),
+                          borderRadius: BorderRadius.circular(
+                            screenWith * 0.025,
+                          ),
+                        ),
+                      ),
+                    ),
                     context: context,
                     showFlag: true,
                     showCurrencyName: true,
@@ -128,6 +153,14 @@ class _Question1State extends State<Question1> {
                         selectedCurrencySymbol = currency.symbol;
                         selectedCurrencyName = currency.name;
                         isCustomCurrency = true;
+                        Provider.of<MonaieBudget>(
+                          context,
+                          listen: false,
+                        ).addMonaie(
+                          selectedCurrencyCode,
+                          selectedCurrencySymbol,
+                          selectedCurrencyName,
+                        );
                       });
                     },
                   );
@@ -146,7 +179,7 @@ class _Question1State extends State<Question1> {
                       Icon(Icons.language, color: AppColors.primaryLight),
                       SizedBox(width: screenWith * 0.033),
                       Text(
-                        "Changer de devise",
+                        S.of(context).questionPage6,
                         style: TextStyle(fontWeight: FontWeight.bold),
                       ),
                       Spacer(),
@@ -177,7 +210,11 @@ class _Question1State extends State<Question1> {
           selectedCurrencyCode = code;
           selectedCurrencySymbol = symbol;
           selectedCurrencyName = name;
-          Provider.of<MonaieBudget>(context, listen: false).addMonaie(selectedCurrencyCode, selectedCurrencySymbol, selectedCurrencyName);
+          Provider.of<MonaieBudget>(context, listen: false).addMonaie(
+            selectedCurrencyCode,
+            selectedCurrencySymbol,
+            selectedCurrencyName,
+          );
         });
       },
       child: Container(

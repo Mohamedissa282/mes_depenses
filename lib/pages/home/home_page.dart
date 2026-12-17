@@ -1,12 +1,16 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/material.dart' as categorieBackground;
+
 import 'package:lottie/lottie.dart';
 import 'package:mes_depenses/color.dart';
 import 'package:mes_depenses/color/categorie_color.dart';
+import 'package:mes_depenses/generated/l10n.dart';
+import 'package:mes_depenses/pages/categorie/details_depense_page.dart';
 import 'package:mes_depenses/provider/budget_provider.dart';
 import 'package:mes_depenses/provider/user_provider.dart';
+import 'package:mes_depenses/services/notification_service.dart';
 import 'package:mes_depenses/utils/date_formatter.dart';
+
 import 'package:provider/provider.dart';
 import 'package:intl/intl.dart';
 
@@ -18,6 +22,7 @@ class HomePage extends StatefulWidget {
 }
 
 class _HomePageState extends State<HomePage> {
+  bool toutVoir = false;
   @override
   void initState() {
     super.initState();
@@ -33,17 +38,35 @@ class _HomePageState extends State<HomePage> {
         userProvider.budegtMax,
       );
     });
+    demandePermissionNotification();
+  }
+
+  Future<void> demandePermissionNotification() async {
+    final ok = await NotificationService.demanderPermission();
+
+    Provider.of<UserProvider>(context, listen: false).setNotification(ok);
+  }
+
+  String capitalizeFirst(String text) {
+    if (text.isEmpty) return text;
+    return text[0].toUpperCase() + text.substring(1);
   }
 
   @override
   Widget build(BuildContext context) {
-     double screenWith = MediaQuery.of(context).size.width;
+    final locale = Localizations.localeOf(context).languageCode;
+    double screenWith = MediaQuery.of(context).size.width;
     double screenHeigth = MediaQuery.of(context).size.height;
     final budgetProvider = Provider.of<Budgetprovider>(context);
     final userProvider = Provider.of<UserProvider>(context);
-    final mois = DateFormat('MMMM yyyy', 'fr_FR').format(DateTime.now());
-    final moisActuel =
-        mois[0].toUpperCase() + mois.substring(1); // Octobre 2026
+    List depensesAffiche = toutVoir
+        ? budgetProvider.listDepenses
+        : budgetProvider.listDepenses.take(4).toList();
+    final rawMois = DateFormat(
+      'MMMM yyyy',
+      Localizations.localeOf(context).toString(),
+    ).format(DateTime.now());
+    final moisActuel = capitalizeFirst(rawMois);
     return budgetProvider.isLoading
         ? Scaffold(
             backgroundColor: AppColors.background,
@@ -58,12 +81,15 @@ class _HomePageState extends State<HomePage> {
             backgroundColor: AppColors.background,
             body: SafeArea(
               child: Padding(
-                padding: EdgeInsets.symmetric(horizontal: screenWith * 0.026, vertical: screenHeigth * 0.022),
+                padding: EdgeInsets.symmetric(
+                  horizontal: screenWith * 0.026,
+                  vertical: screenHeigth * 0.022,
+                ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      "Bonjour ${Provider.of<UserProvider>(context).nom}",
+                      "${S.of(context).homePage1} ${Provider.of<UserProvider>(context).nom.toUpperCase()}",
                       style: TextStyle(
                         fontWeight: FontWeight.bold,
                         fontSize: screenWith * 0.047,
@@ -95,7 +121,7 @@ class _HomePageState extends State<HomePage> {
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
                                 Text(
-                                  "Reste sur ton budget",
+                                  S.of(context).homePage2,
                                   style: TextStyle(
                                     fontWeight: FontWeight.bold,
                                     fontSize: screenWith * 0.042,
@@ -134,7 +160,7 @@ class _HomePageState extends State<HomePage> {
                                 Text(
                                   budgetProvider.isHiden
                                       ? "••••••"
-                                      : "Dépensé ${budgetProvider.totalDepense} ${userProvider.currencySymbole}",
+                                      : "${S.of(context).homePage3} ${budgetProvider.totalDepense} ${userProvider.currencySymbole}",
                                   style: TextStyle(
                                     fontWeight: FontWeight.bold,
                                     fontSize: screenWith * 0.042,
@@ -144,7 +170,7 @@ class _HomePageState extends State<HomePage> {
                                 Text(
                                   budgetProvider.isHiden
                                       ? "••••••"
-                                      : "Budget ${userProvider.budegtMax} ${userProvider.currencySymbole}",
+                                      : "${S.of(context).homePage4} ${userProvider.budegtMax} ${userProvider.currencySymbole}",
                                   style: TextStyle(
                                     fontWeight: FontWeight.bold,
                                     fontSize: screenWith * 0.042,
@@ -158,12 +184,14 @@ class _HomePageState extends State<HomePage> {
                       ),
                     ),
 
-                    SizedBox(height: screenHeigth * 0.048),
+                    SizedBox(height: screenHeigth * 0.025),
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         Text(
-                          "Dernières dépenses",
+                          toutVoir
+                              ? S.of(context).allExpenses
+                              : S.of(context).homePage5,
                           style: TextStyle(
                             fontWeight: FontWeight.bold,
                             fontSize: screenWith * 0.036,
@@ -171,9 +199,15 @@ class _HomePageState extends State<HomePage> {
                           ),
                         ),
                         TextButton(
-                          onPressed: () {},
+                          onPressed: () {
+                            setState(() {
+                              toutVoir = !toutVoir;
+                            });
+                          },
                           child: Text(
-                            "Tout voir",
+                            toutVoir
+                                ? S.of(context).showLess
+                                : S.of(context).homePage6,
                             style: TextStyle(
                               fontWeight: FontWeight.bold,
                               fontSize: screenWith * 0.036,
@@ -193,17 +227,18 @@ class _HomePageState extends State<HomePage> {
                                     "animation/vide.json",
                                     width: screenWith * 0.50,
                                     height: screenHeigth * 0.25,
-                                   // width: 200,
+                                    // width: 200,
                                     //height: 200,
                                     repeat: true,
                                   ),
                                   SizedBox(height: screenHeigth * 0.003),
                                   Text(
-                                    "Acune dépenses actuellement",
+                                    S.of(context).homePage7,
                                     textAlign: TextAlign.center,
                                     style: TextStyle(
-                                      fontSize: screenWith * 0.036,
-                                      color: Colors.grey,
+                                      fontSize: screenWith * 0.038,
+                                      color: AppColors.textMuted,
+                                      fontWeight: FontWeight.bold,
                                     ),
                                   ),
                                 ],
@@ -212,14 +247,14 @@ class _HomePageState extends State<HomePage> {
                           : ListView.separated(
                               separatorBuilder: (context, index) =>
                                   SizedBox(height: screenHeigth * 0.011),
-                              itemCount: budgetProvider.listDepenses.length,
+                              itemCount: depensesAffiche.length,
                               itemBuilder: (context, index) {
                                 final d = budgetProvider.listDepenses[index];
                                 String categorie = d['categorie'];
                                 String note = d['note'];
                                 final Timestamp timestamp = d['date'];
                                 final DateTime date = timestamp.toDate();
-
+                                String id = d.id;
                                 Color bgIcon = BaktaCegoryStyle.getBackground(
                                   categorie,
                                 );
@@ -230,16 +265,19 @@ class _HomePageState extends State<HomePage> {
                                 Color iconColor = BaktaCegoryStyle.getIconColor(
                                   categorie,
                                 );
+                                final date1 = formatDate(date, locale);
                                 return Container(
                                   width: double.infinity,
                                   height: screenHeigth * 0.11,
                                   decoration: BoxDecoration(
                                     color: Colors.white,
-                                    borderRadius: BorderRadius.circular(screenWith * 0.034),
+                                    borderRadius: BorderRadius.circular(
+                                      screenWith * 0.034,
+                                    ),
                                   ),
 
                                   child: Padding(
-                                    padding: const EdgeInsets.all(13.0),
+                                    padding: const EdgeInsets.all(9.0),
                                     child: Row(
                                       children: [
                                         Container(
@@ -268,7 +306,10 @@ class _HomePageState extends State<HomePage> {
                                                 MainAxisAlignment.center,
                                             children: [
                                               Text(
-                                                categorie,
+                                                BaktaCegoryStyle.getExpenseCategoryName(
+                                                  context,
+                                                  categorie,
+                                                ),
                                                 style: TextStyle(
                                                   fontWeight: FontWeight.bold,
                                                 ),
@@ -276,7 +317,7 @@ class _HomePageState extends State<HomePage> {
                                               Text(
                                                 note.isNotEmpty
                                                     ? note
-                                                    : "aucune note",
+                                                    : S.of(context).homePage8,
                                                 style: TextStyle(
                                                   fontWeight: FontWeight.bold,
                                                   color: Colors.grey,
@@ -284,7 +325,7 @@ class _HomePageState extends State<HomePage> {
                                               ),
 
                                               Text(
-                                                formatDate(date),
+                                                date1,
                                                 style: TextStyle(
                                                   fontWeight: FontWeight.bold,
                                                   color: Colors.grey,
@@ -294,12 +335,36 @@ class _HomePageState extends State<HomePage> {
                                           ),
                                         ),
 
-                                        Text(
-                                          "${d['montant']} ${userProvider.currencySymbole}",
-                                          style: TextStyle(
-                                            fontWeight: FontWeight.bold,
-                                            color: Colors.black,
-                                          ),
+                                        Row(
+                                          children: [
+                                            Text(
+                                              "${d['montant']} ${userProvider.currencySymbole}",
+                                              style: TextStyle(
+                                                fontWeight: FontWeight.bold,
+                                                color: Colors.black,
+                                              ),
+                                            ),
+                                            IconButton(
+                                              onPressed: () {
+                                                Navigator.of(context).push(
+                                                  MaterialPageRoute(
+                                                    builder: (_) =>
+                                                        DetailsDepensePage(
+                                                          expenseId: id,
+                                                          categorie: categorie,
+                                                          note: note,
+                                                          date: date1,
+                                                          icon: catIcon,
+                                                          iconColor: iconColor,
+                                                          bgColor: bgIcon,
+                                                          montant: d['montant'],
+                                                        ),
+                                                  ),
+                                                );
+                                              },
+                                              icon: Icon(Icons.chevron_right),
+                                            ),
+                                          ],
                                         ),
                                       ],
                                     ),

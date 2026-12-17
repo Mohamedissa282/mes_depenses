@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:mes_depenses/color.dart';
+import 'package:mes_depenses/generated/l10n.dart';
 import 'package:mes_depenses/pages/acceuil/pages/page1.dart';
 import 'package:mes_depenses/pages/acceuil/pages/page2.dart';
 import 'package:mes_depenses/pages/authentification/connexion_inscription_page.dart';
 import 'package:mes_depenses/services/notification_service.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:smooth_page_indicator/smooth_page_indicator.dart';
 
 class AceuilPage extends StatefulWidget {
@@ -20,11 +22,13 @@ class _AceuilPageState extends State<AceuilPage> {
 
   @override
   Widget build(BuildContext context) {
+    double screenHeigth = MediaQuery.of(context).size.height;
+     double screenWidth = MediaQuery.of(context).size.width;
     return Scaffold(
       backgroundColor: AppColors.background,
       body: SafeArea(
         child: Padding(
-          padding: const EdgeInsets.all(8.0),
+          padding: EdgeInsetsGeometry.symmetric(horizontal: screenWidth * 0.035, vertical:screenHeigth * 0.016 ),
           child: Stack(
             children: [
               PageView(
@@ -56,7 +60,9 @@ class _AceuilPageState extends State<AceuilPage> {
                       left: 20,
                       right: 20,
                       child: InkWell(
-                        onTap: () {
+                        onTap: () async {
+                          final prefs = await SharedPreferences.getInstance();
+                          await prefs.setBool('deja_vu', true);
                           Navigator.of(context).pushReplacement(
                             MaterialPageRoute(
                               builder: (context) => ConnexionInscriptionPage(),
@@ -71,7 +77,7 @@ class _AceuilPageState extends State<AceuilPage> {
                           ),
                           child: Center(
                             child: Text(
-                              "Commencer",
+                              S.of(context).start,
                               style: TextStyle(
                                 color: Colors.white,
                                 fontWeight: FontWeight.bold,
@@ -87,10 +93,7 @@ class _AceuilPageState extends State<AceuilPage> {
                       left: 20,
                       right: 20,
                       child: InkWell(
-                        onTap: () async{
-                      /*   final ok = await NotificationService.demanderPermission();
-    debugPrint("Permission accordée : $ok");
-    await NotificationService.showBudgetNotification();*/
+                        onTap: () async {
                           controller.nextPage(
                             duration: Duration(microseconds: 300),
                             curve: Curves.decelerate,
@@ -104,7 +107,7 @@ class _AceuilPageState extends State<AceuilPage> {
                           ),
                           child: Center(
                             child: Text(
-                              "Suivant",
+                              S.of(context).next,
                               style: TextStyle(
                                 color: Colors.white,
                                 fontWeight: FontWeight.bold,
